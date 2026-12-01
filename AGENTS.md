@@ -10,15 +10,16 @@ need it.
 
 ## Project
 
-This repository is a Databricks bundle. A Python collector polls the Jobs API into Delta tables,
-and an AI/BI dashboard reads them. The `workflow-monitoring` wrapper in
-`src/workflow_monitoring_cli.py` helps adopters tick Jobs and deploy.
+This repository is a product: the `workflow-monitoring` CLI. The Python package ships a
+Databricks bundle. A Python collector in the bundle polls the Jobs API into Delta tables, and an
+AI/BI dashboard reads them. Adopters install the CLI with `install.sh`, which needs only Python, and keep only
+`workflow-monitoring.yml` in their own project.
 
 | Path | Content |
 | --- | --- |
-| `databricks.yml`, `resources/` | Bundle definition |
-| `workflow-monitoring.yml` | Monitored Jobs. Upstream, it lists no Jobs. |
-| `src/` | Collector, config rules, schema, wrapper, dashboard sources |
+| `src/workflow_monitoring/cli.py` | The CLI: select-jobs, deploy, validate, open, destroy |
+| `src/workflow_monitoring/bundle/` | The packaged bundle: `databricks.yml`, `resources/`, the collector with its config rules and schema, the built dashboard, and the config template. Upstream, the template lists no Jobs. |
+| `dashboard/` | Dashboard sources: scaffold, dataset SQL, Vega-Lite charts |
 | `scripts/` | Dashboard build, checks, release |
 | `tests/` | Unit tests. They need no Databricks workspace. |
 
@@ -53,12 +54,12 @@ claim a check that you did not run.
 
 - In this upstream repository, use fake account values in all tracked files: no workspace URL,
   workspace ID, warehouse ID, profile, token, or real Job ID.
-- In an adopter's fork or clone, `workflow-monitoring.yml` lists the adopter's real Job IDs. Keep
-  them. Never commit tokens, profiles, workspace URLs, or warehouse IDs there either. The wrapper
-  saves the warehouse in the git-ignored `.databricks/` folder.
+- In an adopter's project, `workflow-monitoring.yml` lists the adopter's real Job IDs. Keep
+  them. Never commit tokens, profiles, workspace URLs, or warehouse IDs there either. The CLI
+  saves the warehouse outside the project, under `~/.cache/workflow-monitoring/`.
 - Edit the dashboard scaffold, a dataset SQL file, or a Vega-Lite file, then run
-  `uv run python scripts/build_dashboard.py`. Never edit `src/dashboards/workflow-monitoring.lvdash.json`
-  by hand.
+  `uv run python scripts/build_dashboard.py`. Never edit
+  `src/workflow_monitoring/bundle/dashboards/workflow-monitoring.lvdash.json` by hand.
 - Keep repository metadata aligned with `.github/repository-metadata.yml`.
 
 ### Language
@@ -112,7 +113,7 @@ claim a check that you did not run.
   fields, and file paths that resources reference. Propose such a change in the pull request
   body instead.
 - List every change that the request did not name, with its reason, or write "None".
-- When a change touches `databricks.yml` or `resources/`, list the deployed fields that change.
+- When a change touches `src/workflow_monitoring/bundle/`, list the deployed fields that change.
 
 ### Quality
 

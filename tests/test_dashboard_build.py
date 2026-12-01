@@ -20,12 +20,16 @@ from scripts.build_dashboard import (
 )
 from tests._paths import REPOSITORY_ROOT
 
-TRACKED_CONFIGURATION_PATH = REPOSITORY_ROOT / "workflow-monitoring.yml"
-COLLECTOR_JOB_PATH = REPOSITORY_ROOT / "resources/workflow-monitoring.collector.job.yml"
-BUNDLE_PATH = REPOSITORY_ROOT / "databricks.yml"
-SCAFFOLD_PATH = REPOSITORY_ROOT / "src/dashboards/workflow-monitoring.scaffold.lvdash.json"
-GENERATED_DASHBOARD_PATH = REPOSITORY_ROOT / "src/dashboards/workflow-monitoring.lvdash.json"
-CUSTOM_VISUALIZATION_DIRECTORY = REPOSITORY_ROOT / "src/visualizations"
+TRACKED_CONFIGURATION_PATH = (
+    REPOSITORY_ROOT / "src/workflow_monitoring/bundle/workflow-monitoring.yml"
+)
+COLLECTOR_JOB_PATH = REPOSITORY_ROOT / "src/workflow_monitoring/bundle/resources/collector.job.yml"
+BUNDLE_PATH = REPOSITORY_ROOT / "src/workflow_monitoring/bundle/databricks.yml"
+SCAFFOLD_PATH = REPOSITORY_ROOT / "dashboard/scaffold.lvdash.json"
+GENERATED_DASHBOARD_PATH = (
+    REPOSITORY_ROOT / "src/workflow_monitoring/bundle/dashboards/workflow-monitoring.lvdash.json"
+)
+CUSTOM_VISUALIZATION_DIRECTORY = REPOSITORY_ROOT / "dashboard/visualizations"
 
 
 class DashboardGenerationTests(unittest.TestCase):
@@ -317,7 +321,16 @@ class DashboardGenerationTests(unittest.TestCase):
         self.assertNotIn("parameters", collector_job)
         self.assertEqual(
             collector_task["spark_python_task"]["python_file"],
-            "../src/collect_workflow_monitoring_jobs_api.py",
+            "../collector/collect_workflow_monitoring_jobs_api.py",
+        )
+        # Paths in the Job resource must resolve inside the packaged bundle.
+        self.assertTrue(
+            (
+                COLLECTOR_JOB_PATH.parent / collector_task["spark_python_task"]["python_file"]
+            ).is_file()
+        )
+        self.assertTrue(
+            (COLLECTOR_JOB_PATH.parents[1] / "collector/workflow-monitoring.schema.json").is_file()
         )
         self.assertEqual(
             collector_task["spark_python_task"]["parameters"],
@@ -325,7 +338,7 @@ class DashboardGenerationTests(unittest.TestCase):
                 "--config-path",
                 "${workspace.file_path}/workflow-monitoring.yml",
                 "--schema-path",
-                "${workspace.file_path}/src/workflow-monitoring.schema.json",
+                "${workspace.file_path}/collector/workflow-monitoring.schema.json",
                 "--catalog",
                 "${var.catalog}",
                 "--schema",

@@ -1,30 +1,34 @@
 # Manual setup
 
-Use this page to deploy with the Databricks CLI only, without the `workflow-monitoring` wrapper.
-Complete [README steps 1 to 3](../README.md#start-here) first: install the tools, sign in, and
-clone this repository. Run every command below from the repository root.
+Use this page to deploy the bundle with the Databricks CLI only, without the `workflow-monitoring`
+CLI. The CLI does the same steps for you, so prefer the [Quickstart](../README.md#quickstart).
 
-## 1. Set your values
+You need the Databricks CLI and Git, and a signed-in profile.
 
-Replace the example values with your profile name and SQL warehouse ID. The commands below read
-these shell variables.
+## 1. Get the bundle
+
+The bundle is the folder `src/workflow_monitoring/bundle/` of a release tag. Copy it somewhere
+outside Git, so the Databricks CLI syncs every file:
+
+```sh
+git clone --depth 1 --branch v0.5.0 \
+  https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard.git /tmp/jobs-monitoring
+cp -R /tmp/jobs-monitoring/src/workflow_monitoring/bundle ~/jobs-monitoring-bundle
+cd ~/jobs-monitoring-bundle
+```
+
+## 2. Set your values
 
 ```sh
 PROFILE=DEFAULT
 WAREHOUSE_ID=1234567890abcdef
 ```
 
-To find them:
+To find them, run `databricks auth profiles`, `databricks warehouses list --profile "$PROFILE"`,
+and `databricks jobs list --profile "$PROFILE"`.
 
-```sh
-databricks auth profiles
-databricks warehouses list --profile "$PROFILE"
-databricks jobs list --profile "$PROFILE"
-```
-
-## 2. Save the warehouse ID
-
-The Databricks CLI reads this local file for each target. Git ignores the `.databricks/` folder.
+Save the warehouse for each target. Add any other bundle variable from `databricks.yml` to the
+same file, for example `"catalog": "ops"`:
 
 ```sh
 mkdir -p .databricks/bundle/dev .databricks/bundle/prod
@@ -34,7 +38,7 @@ cp .databricks/bundle/dev/variable-overrides.json .databricks/bundle/prod/
 
 ## 3. Add the Jobs
 
-Edit `workflow-monitoring.yml` and add one entry for each Job ID:
+Edit `workflow-monitoring.yml` in the bundle folder:
 
 ```yaml
 workflows:
@@ -45,14 +49,9 @@ workflows:
       completion_time: "06:00"
 ```
 
-The `yaml-language-server` schema comment at the top of the file gives editor checks while you
-type. See [Choose an SLA schedule](../README.md#choose-an-sla-schedule) for the other
-frequencies.
+`bundle validate` does not check this file. The collector run checks it and lists every error.
 
-## 4. Validate, deploy, and load the first data
-
-`bundle validate` checks the bundle files, not `workflow-monitoring.yml`. The collector run checks
-that file and lists every error.
+## 4. Deploy
 
 The deploy and run commands create workspace resources and run serverless compute:
 
@@ -62,17 +61,6 @@ databricks bundle deploy -t dev --profile "$PROFILE"
 databricks bundle run workflow_monitoring_jobs_api_collector -t dev --profile "$PROFILE"
 ```
 
-## 5. Deploy to production
-
-Complete the checklist in [README step 6](../README.md#6-deploy-to-production), then run:
-
-```sh
-databricks bundle validate --strict -t prod --profile "$PROFILE"
-databricks bundle deploy -t prod --profile "$PROFILE"
-```
-
-## Apply a change
-
-After you edit `workflow-monitoring.yml`, run `databricks bundle deploy`. In dev, also run the
-`bundle run` command from step 4, because development mode pauses the collector schedule. In
-prod, the next scheduled run applies the change.
+For prod, complete [Deploy to production](../README.md#deploy-to-production). Add `run_as` under
+`targets.prod` in `databricks.yml` yourself, then deploy with `-t prod`. Development mode pauses
+the collector schedule, so in dev run the collector again after each change.
