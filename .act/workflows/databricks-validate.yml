@@ -39,9 +39,13 @@ jobs:
         env:
           DATABRICKS_CONFIG_PROFILE: ${{ secrets.DATABRICKS_CONFIG_PROFILE }}
           DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+        # The bundle validates with the empty template config. It deploys nothing.
+        working-directory: src/workflow_monitoring/bundle
         run: databricks bundle validate --strict -t dev --profile "$DATABRICKS_CONFIG_PROFILE" --var="warehouse_id=$DATABRICKS_WAREHOUSE_ID"
       - name: Validate prod bundle
         env:
           DATABRICKS_CONFIG_PROFILE: ${{ secrets.DATABRICKS_CONFIG_PROFILE }}
           DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+        # The bundle validates with the empty template config. It deploys nothing.
+        working-directory: src/workflow_monitoring/bundle
         run: databricks bundle validate --strict -t prod --profile "$DATABRICKS_CONFIG_PROFILE" --var="warehouse_id=$DATABRICKS_WAREHOUSE_ID"

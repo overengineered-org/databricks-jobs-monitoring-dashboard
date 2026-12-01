@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import tomllib
 import unittest
 
 import yaml
@@ -11,9 +12,9 @@ import yaml
 from tests._paths import REPOSITORY_ROOT
 
 # isort: split
-from workflow_monitoring_cli import MINIMUM_DATABRICKS_CLI_VERSION
+from workflow_monitoring.cli import MINIMUM_DATABRICKS_CLI_VERSION
 
-BUNDLE_PATH = REPOSITORY_ROOT / "databricks.yml"
+BUNDLE_PATH = REPOSITORY_ROOT / "src/workflow_monitoring/bundle/databricks.yml"
 RELEASE_SCRIPT_PATH = REPOSITORY_ROOT / "scripts/release.sh"
 LOCAL_VALIDATION_SCRIPT_PATH = REPOSITORY_ROOT / "scripts/run-local-validation.sh"
 ACT_DOCKERFILE_PATH = REPOSITORY_ROOT / ".act/Dockerfile"
@@ -55,6 +56,28 @@ class RepositoryContractTests(unittest.TestCase):
                     linked_anchors,
                     f"{documentation_path}: missing linked section {relative_link}",
                 )
+
+
+class ReleaseTagContractTests(unittest.TestCase):
+    """Docs must install the release that pyproject.toml describes."""
+
+    def test_documented_install_tags_match_the_project_version(self) -> None:
+        project_version = tomllib.loads(
+            (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        )["project"]["version"]
+        # Matches `...dashboard@v0.5.0` and `git clone --branch v0.5.0`.
+        tag_pattern = re.compile(r"(?:@|--branch )v(\d+\.\d+\.\d+)")
+        documented_tags = []
+        for documentation_path in (
+            REPOSITORY_ROOT / "README.md",
+            REPOSITORY_ROOT / "docs/manual-setup.md",
+        ):
+            text = documentation_path.read_text(encoding="utf-8")
+            documented_tags += [(documentation_path.name, tag) for tag in tag_pattern.findall(text)]
+
+        self.assertGreaterEqual(len(documented_tags), 3)
+        for documentation_name, tag in documented_tags:
+            self.assertEqual(tag, project_version, documentation_name)
 
 
 class BundleAndCliVersionContractTests(unittest.TestCase):
@@ -127,9 +150,10 @@ class LocalValueSafetyTests(unittest.TestCase):
     def test_local_databricks_state_is_git_ignored(self) -> None:
         ignored_patterns = (REPOSITORY_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
 
-        # The wrapper saves the real warehouse ID under .databricks/.
+        # A manual bundle run saves Databricks state under .databricks/. A config made by trying
+        # the CLI in this clone can hold real Job IDs.
         self.assertIn(".databricks/", ignored_patterns)
-        self.assertIn(".workflow-monitoring.*.yml", ignored_patterns)
+        self.assertIn("/workflow-monitoring.yml", ignored_patterns)
 
 
 class ShellScriptContractTests(unittest.TestCase):

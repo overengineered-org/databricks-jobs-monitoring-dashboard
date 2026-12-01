@@ -15,12 +15,13 @@ import tests._paths  # noqa: F401 -- puts the repository root and src/ on sys.pa
 
 # isort: split
 import collect_workflow_monitoring_jobs_api as collector
-from tests.fakes import ExpectedMissingRun, StoredRunStateDataFrame
 from workflow_monitoring_config import (
     ConfiguredWorkflow,
     ServiceLevelAgreement,
     WorkflowMonitoringConfiguration,
 )
+
+from tests.fakes import ExpectedMissingRun, StoredRunStateDataFrame
 
 
 class CollectorCollectionTests(unittest.TestCase):
@@ -180,7 +181,7 @@ class CollectorCollectionTests(unittest.TestCase):
                     "--config-path",
                     "workflow-monitoring.yml",
                     "--schema-path",
-                    "src/workflow-monitoring.schema.json",
+                    "src/workflow_monitoring/bundle/collector/workflow-monitoring.schema.json",
                     "--catalog",
                     "monitoring",
                     "--schema",

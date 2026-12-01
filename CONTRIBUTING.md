@@ -37,8 +37,10 @@ To work in a container, open the repository in a dev container, for example in G
 or VS Code. `.devcontainer/` installs the pinned uv and Databricks CLI and runs
 `uv sync --locked`.
 
-Users of the dashboard need the Databricks CLI, uv, and Git. They run the `workflow-monitoring`
-wrapper in `src/workflow_monitoring_cli.py` from their clone with `uv run`.
+Users of the dashboard need the Databricks CLI, uv, and Git. They install the `workflow-monitoring`
+CLI from a release tag with `uv tool install`. To try your change the same way, run
+`uv run workflow-monitoring` with `--project-dir` pointing at a scratch folder, or from this
+clone's root, where Git ignores `workflow-monitoring.yml`.
 
 Before a large behavior, configuration, or dashboard design change:
 
@@ -53,18 +55,18 @@ warehouse IDs, or organization-specific Job details.
 
 | Change | Owning source |
 | --- | --- |
-| Public YAML format | `src/workflow-monitoring.schema.json` |
-| Dashboard build | `scripts/build_dashboard.py` |
-| Jobs API collector | `src/collect_workflow_monitoring_jobs_api.py` |
-| Collector Job | `resources/workflow-monitoring.collector.job.yml` |
-| Bundle resources | `databricks.yml` or `resources/` |
-| `workflow-monitoring` wrapper | `src/workflow_monitoring_cli.py` |
-| Dashboard | `src/dashboards/workflow-monitoring.scaffold.lvdash.json` |
-| Dashboard dataset SQL | `src/dashboards/sql/*.sql` |
-| Shared dashboard SQL fragments | `src/dashboards/sql/fragments/*.sql` |
-| Fixed-date regression SQL | `src/dashboards/sql/regression.sql` |
-| Dashboard SQL constants | `scripts/dashboard_constants.py` |
-| Vega-Lite chart | `src/visualizations/*.vega.json` |
+| Public YAML format | `src/workflow_monitoring/bundle/collector/workflow-monitoring.schema.json` |
+| Config rules, shared by the CLI and the collector | `src/workflow_monitoring/bundle/collector/workflow_monitoring_config.py` |
+| Jobs API collector | `src/workflow_monitoring/bundle/collector/collect_workflow_monitoring_jobs_api.py` |
+| Bundle definition and resources | `src/workflow_monitoring/bundle/databricks.yml`, `resources/` |
+| Config template for new projects | `src/workflow_monitoring/bundle/workflow-monitoring.yml` |
+| `workflow-monitoring` CLI | `src/workflow_monitoring/cli.py` |
+| Dashboard build and SQL constants | `scripts/build_dashboard.py` |
+| Dashboard | `dashboard/scaffold.lvdash.json` |
+| Dashboard dataset SQL | `dashboard/sql/*.sql` |
+| Shared dashboard SQL fragments | `dashboard/sql/fragments/*.sql` |
+| Fixed-date regression SQL | `dashboard/sql/regression.sql` |
+| Vega-Lite chart | `dashboard/visualizations/*.vega.json` |
 | User documentation | `README.md` |
 
 Never edit the built dashboard directly. Maintainers change the dashboard scaffold, a dataset SQL
@@ -81,8 +83,8 @@ the Job task keys stable. Adopters deploy with them.
 
 User-facing behavior belongs in the README:
 
-- [SLA schedules](README.md#choose-an-sla-schedule)
-- [Production requirements](README.md#6-deploy-to-production)
+- [SLA schedules](README.md#sla-schedules)
+- [Production requirements](README.md#deploy-to-production)
 
 Tracked configuration and built files must contain fake values only. When dependencies change,
 run `uv lock` and commit `pyproject.toml` with `uv.lock`.

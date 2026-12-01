@@ -1,232 +1,219 @@
 # Databricks Jobs Monitoring Dashboard
 
-A deployable Databricks bundle that monitors selected Databricks
-[Lakeflow Jobs](https://docs.databricks.com/aws/en/jobs/monitor). It polls the Jobs API every
-five minutes and presents current health, failures, run duration, and configured service-level
-agreement (SLA) performance in a single AI/BI dashboard.
+Monitor the Databricks [Lakeflow Jobs](https://docs.databricks.com/aws/en/jobs/monitor) that
+matter to your team in one AI/BI dashboard: current health, failures, run duration, and SLA
+deadlines that were met or missed.
 
-Data teams use it when several important Jobs need one shared operational view. Job names come
-from Databricks. Your configuration contains only the Job IDs and completion deadlines that your
-team wants to monitor.
-
-## Why use it
-
-Lakeflow Jobs shows run history one Job at a time. System tables support broader historical
-analysis but can lag. This project uses the Jobs API for fresher operational status across only
-the Jobs your team selects.
-
-You deploy three components:
+You install one command-line tool. It deploys everything into your workspace:
 
 ```text
-workflow-monitoring.yml
-  -> five-minute Jobs API collector
-  -> three governed Delta tables
-  -> one AI/BI monitoring dashboard
+workflow-monitoring.yml        your Jobs and their SLAs, in your own repository
+  -> collector Job             polls the Jobs API every 5 minutes on serverless compute
+  -> three Delta tables        governed by Unity Catalog
+  -> one AI/BI dashboard       shared with a group you choose
 ```
 
-The collector calls the API and refreshes the dashboard. The dashboard does not run Python or
-call the Jobs API directly.
+Lakeflow Jobs shows run history one Job at a time, and system tables can lag. This project reads
+the Jobs API for only the Jobs you select, so the view stays fresh and focused.
 
-## Start here
+## Quickstart
 
-A first dev deployment takes about 10 minutes. This repository is the Databricks bundle. You clone
-it, tick the Jobs to monitor, and deploy. The `workflow-monitoring` wrapper runs the Databricks CLI
-commands for you.
+A first deploy takes about 10 minutes.
 
-### 1. Install the tools
-
-| Tool | Minimum | Install |
-| --- | --- | --- |
-| Databricks CLI | 1.22.1 | [Install the Databricks CLI](https://docs.databricks.com/dev-tools/cli/install) |
-| uv | Any current release | [Install uv](https://docs.astral.sh/uv/getting-started/installation/) |
-| Git | Any current release | [Install Git](https://git-scm.com/downloads) |
-
-On macOS with Homebrew:
+**1. Install the prerequisites:** the
+[Databricks CLI](https://docs.databricks.com/dev-tools/cli/install) 1.22.1 or later,
+[uv](https://docs.astral.sh/uv/getting-started/installation/), and Git. On macOS:
 
 ```sh
 brew tap databricks/tap
 brew install databricks uv git
 ```
 
-### 2. Sign in to Databricks
-
-Run this command with your workspace URL. It opens your browser, signs you in, and saves a
-profile. Skip it if `databricks auth profiles` already shows a valid profile for the workspace.
+**2. Sign in to your workspace.** Skip this if `databricks auth profiles` already shows a valid
+profile.
 
 ```sh
 databricks auth login --host https://dbc-1234.cloud.databricks.com
 ```
 
-### 3. Clone this repository
-
-To keep your configuration in your own GitHub repository, fork this repository first and clone
-the fork.
+**3. Install `workflow-monitoring`:**
 
 ```sh
-git clone https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard.git
-cd databricks-jobs-monitoring-dashboard
+uv tool install git+https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard@v0.5.0
 ```
 
-### 4. Tick the Jobs to monitor
+**4. Deploy from a project folder.** Use a new folder, or a folder in your team's repository:
 
 ```sh
-uv run workflow-monitoring select-jobs
+mkdir jobs-monitoring && cd jobs-monitoring
+workflow-monitoring deploy
 ```
 
-The CLI asks you to pick one of your signed-in Databricks profiles. It never picks or stores one
-for you. Then it lists the Jobs in the workspace. Press space to tick a Job and enter to confirm.
-Each ticked Job is added to `workflow-monitoring.yml` with an active daily SLA at `06:00`. This
-step only reads from the workspace. It starts no compute.
+`deploy` walks you through the setup:
 
-### 5. Deploy and load the first data
+1. It creates `workflow-monitoring.yml`.
+2. You pick one of your signed-in Databricks profiles. The tool never picks one for you.
+3. You tick the Jobs to monitor. Each gets an active daily SLA at `06:00`.
+4. You pick the SQL warehouse that runs the dashboard queries.
+5. It validates the bundle and asks you to confirm.
+6. It deploys to the `dev` target and runs the collector once.
+
+**5. Open the dashboard:**
 
 ```sh
-uv run workflow-monitoring deploy
+workflow-monitoring open
 ```
 
-`deploy` asks for the SQL warehouse that runs the dashboard queries and saves it in
-`.databricks/bundle/dev/variable-overrides.json`, a local file that Git ignores. Then it validates
-the bundle, asks you to confirm, deploys to the `dev` target, and runs the collector once. This
-step creates workspace resources and runs serverless compute. When it is done, it prints the
-command that opens the dashboard.
+Commit `workflow-monitoring.yml` to your repository. It is the only file your project needs.
 
-### 6. Deploy to production
+## Commands
 
-Complete this checklist before the first prod deploy:
+| Command | What it does | Touches the workspace |
+| --- | --- | --- |
+| `workflow-monitoring deploy` | Check the config, deploy, and in dev run the collector once. | Creates resources and runs compute |
+| `workflow-monitoring select-jobs` | Tick more Jobs to monitor. | Reads the Jobs list |
+| `workflow-monitoring validate` | Check `workflow-monitoring.yml` offline, for example in CI. | No |
+| `workflow-monitoring open` | Open the deployed dashboard. | No |
+| `workflow-monitoring destroy` | Delete the collector Job and dashboard. The tables stay. | Deletes resources |
 
-1. Add bundle `run_as` configuration for a service principal.
-2. Grant the run identity access to configured Jobs and the three Delta tables.
-3. Grant dashboard refresh access and SQL warehouse access.
-4. Confirm the viewer group in the bundle settings.
+| Option | Commands | Use |
+| --- | --- | --- |
+| `--project-dir <path>` | All | The folder with `workflow-monitoring.yml`. Default: the current folder. |
+| `--profile <name>` | All except `validate` | Use this Databricks profile instead of picking one. |
+| `--target dev\|prod` | `deploy`, `open`, `destroy` | Choose the bundle target. Default: `dev`. |
+| `--warehouse-id <id>` | `deploy` | Use and save this SQL warehouse for the target. |
+| `--yes` | `deploy`, `destroy` | Ask no questions. |
+| `--name-contains <text>` | `select-jobs` | Show only Jobs whose name has this text. |
+| `--completion-time <HH:MM>` | `select-jobs` | Daily SLA time for the new Jobs. |
+| `--dry-run` | `select-jobs` | Print the new entries and write nothing. |
 
-Then deploy the prod target. It asks for its own SQL warehouse the first time.
+Every command checks `workflow-monitoring.yml` with the collector's own rules before it calls
+Databricks. A config that passes the CLI also passes the collector.
 
-```sh
-uv run workflow-monitoring deploy --target prod
+## Configure
+
+`workflow-monitoring.yml` holds everything you change. Editors with the YAML language server
+complete and check it while you type.
+
+```yaml
+version: 3
+default_timezone: "Australia/Melbourne"
+
+deployment:                      # Optional. Defaults shown in the table below.
+  catalog: ops
+  schema: job_monitoring
+
+workflows:
+  # orders nightly
+  - job_id: 123456
+    monitoring_status: active    # Set to inactive to pause monitoring and keep the entry.
+    sla:
+      frequency: daily
+      completion_time: "06:00"
 ```
 
-The prod target unpauses the collector schedule. The collector then runs every 5 minutes on
-serverless compute.
+After a change, run `workflow-monitoring deploy` again. In prod, the next scheduled collector run
+applies it.
 
-To deploy without the wrapper, follow [Manual setup](docs/manual-setup.md).
+### SLA schedules
 
-## What you change
+Every workflow needs a `completion_time` in `HH:MM`. `timezone` is optional and defaults to
+`default_timezone`.
 
-| File | What to change |
+| Frequency | Extra field |
 | --- | --- |
-| `workflow-monitoring.yml` | The monitored Jobs, their SLAs, and `default_timezone`. |
-| `databricks.yml` | Optional: the variable defaults below. |
+| `daily` | None |
+| `weekly` | `day_of_week`, for example `monday` |
+| `fortnightly` | `first_deadline_date`, for example `"2026-01-12"` |
+| `monthly` | `day_of_month`, 1 to 31. Short months use their final day. |
 
-| Variable | Default | Use |
+The dashboard reports each deadline as `Pending` (not arrived yet), `Met` (a successful run
+completed before it), or `Missed`. A later success does not rewrite a historical miss.
+
+### Deployment settings
+
+| Field | Default | Use |
 | --- | --- | --- |
 | `catalog` | `workflow_monitoring` | Where the collector writes its three tables. |
 | `schema` | `lakeflow_jobs` | Where the collector writes its three tables. |
-| `create_catalog_and_schema_if_missing` | `true` | Set to `false` to use an existing catalog and schema. The collector then never runs `CREATE CATALOG` or `CREATE SCHEMA`. |
-| `dashboard_viewer_group` | `users` | The group that can view the dashboard. |
+| `create_catalog_and_schema_if_missing` | `true` | Set `false` to use an existing catalog and schema. |
+| `dashboard_display_name` | `Databricks Workflow Monitoring Dashboard` | Dashboard name and collector Job name prefix. |
+| `dashboard_viewer_group` | `users` | Group that can view the dashboard. |
+| `prod_service_principal` | None | Application ID of the service principal that runs prod. |
 
-Do not change the other files. `git pull` updates them. See [Upgrade](#upgrade).
+The SQL warehouse is not in this file. `deploy` asks for it once per target and saves it on your
+machine. In CI, pass `--warehouse-id`.
 
-## Manage monitored Jobs
+## Deploy to production
+
+1. Set `deployment.prod_service_principal` to the application ID of a service principal.
+2. Grant that service principal access to the monitored Jobs, the catalog and schema, the SQL
+   warehouse, and dashboard refresh.
+3. Confirm `deployment.dashboard_viewer_group`.
+4. Deploy:
 
 ```sh
-uv run workflow-monitoring select-jobs
-uv run workflow-monitoring deploy
+workflow-monitoring deploy --target prod
 ```
 
-`select-jobs` marks the Jobs that are already monitored. It keeps your comments, and it checks the
-file with the collector rules before it writes. `deploy` publishes the change. In dev, it also runs
-the collector once. In prod, the next scheduled collector run applies the change.
-
-| Option | Command | Use |
-| --- | --- | --- |
-| `--profile <name>` | Both | Use this profile instead of picking one. |
-| `--name-contains <text>` | `select-jobs` | Show only Jobs whose name has this text. |
-| `--completion-time <HH:MM>` | `select-jobs` | Set the daily SLA time for the new Jobs. |
-| `--dry-run` | `select-jobs` | Print the new entries and write nothing. |
-| `--target dev\|prod` | `deploy` | Choose the bundle target. The default is `dev`. |
-| `--warehouse-id <id>` | `deploy` | Use and save this SQL warehouse for the target. |
-| `--yes` | `deploy` | Deploy without questions. |
-
-To use a weekly, fortnightly, or monthly SLA, or to pause a Job, edit `workflow-monitoring.yml`.
-Set `monitoring_status` to `inactive` to exclude a Job without deleting its configuration. See
-[Choose an SLA schedule](#choose-an-sla-schedule).
+The prod target unpauses the collector schedule, so the collector runs every 5 minutes. Without
+`prod_service_principal`, prod runs as the deploying user.
 
 ### Deploy from CI
 
-Without `--profile`, the wrapper uses the Databricks CLI environment variables when
-`DATABRICKS_HOST` is set. For example, with a service principal:
+Without `--profile`, the CLI uses the Databricks CLI environment variables when `DATABRICKS_HOST`
+is set:
 
 ```sh
 export DATABRICKS_HOST=https://dbc-1234.cloud.databricks.com
 export DATABRICKS_CLIENT_ID=00000000-0000-0000-0000-000000000000
 export DATABRICKS_CLIENT_SECRET="$SERVICE_PRINCIPAL_SECRET"
-uv run workflow-monitoring deploy --target prod --warehouse-id 1234567890abcdef --yes
+uv tool install git+https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard@v0.5.0
+workflow-monitoring validate
+workflow-monitoring deploy --target prod --warehouse-id 1234567890abcdef --yes
 ```
-
-## Config errors
-
-The collector reads `workflow-monitoring.yml` before it writes any table. A bad file fails the
-run. The run output lists every error with its path, for example
-`workflows[0].sla.day_of_week: not allowed when frequency is daily`. Errors come as one list,
-not one at a time.
-
-Open the collector Job run output in the workspace to read the errors.
-
-The tables do not change on a failed load. The collector reads the config file first, and it
-creates no table and writes no row when the read fails. `workflow_sla_config` keeps the rows of
-the last good run. The dashboard reads those rows, so it keeps the last good configuration.
 
 ## Upgrade
 
-Pull the new release into your clone, then deploy:
+Install the new release over the old one, then deploy each target you use:
 
 ```sh
-git pull
-uv run workflow-monitoring deploy
+uv tool install --force git+https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard@v<new-version>
+workflow-monitoring deploy
 ```
 
-If you forked the repository, merge the new release tag from this repository into your fork. Only
-`workflow-monitoring.yml` and `databricks.yml` can conflict, and only when you changed them. Read
-the release notes for each version. They list the changes that need an action.
+Read the [release notes](https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard/releases)
+first. The "Upgrade steps" section lists any action that a release needs.
 
-### From a template project (v0.2.0 to v0.3.1)
+### From a clone of this repository (v0.4.x and earlier)
 
-Releases v0.2.0 to v0.3.1 created a separate project with `databricks bundle init`. Move to a clone
-once:
+Earlier releases asked you to clone or fork this repository. To move to the CLI:
 
-1. Clone this repository, as in [step 3](#3-clone-this-repository).
-2. Copy your project's `workflow-monitoring.yml` into the clone. Change the first line to
-   `# yaml-language-server: $schema=./src/workflow-monitoring.schema.json`.
-3. If you changed variable defaults in your project's `databricks.yml`, set the same defaults in
-   the clone's `databricks.yml`.
-4. Run `uv run workflow-monitoring deploy` for each target that you use.
+1. Install the CLI, as in [Quickstart step 3](#quickstart).
+2. Copy your clone's `workflow-monitoring.yml` into your project folder.
+3. If you changed variable defaults in the clone's `databricks.yml`, set the same values in the
+   [deployment block](#deployment-settings).
+4. If you added `run_as` for prod, set `deployment.prod_service_principal` instead.
+5. Run `workflow-monitoring deploy` for each target. It asks for the SQL warehouse once more.
 
-The bundle name stays `workflow_monitoring`. If you kept the default project name, the deploy
-updates your existing Job, tables, and dashboard. If you chose another project name, set
-`bundle.name` in the clone's `databricks.yml` to that name.
+The bundle name stays `workflow_monitoring`, so the deploy updates your existing Job, tables, and
+dashboard.
 
-## Choose an SLA schedule
+## Uninstall
 
-Every active workflow needs a completion time. The timezone defaults to
-`default_timezone` in `workflow-monitoring.yml`.
+```sh
+workflow-monitoring destroy --target dev
+uv tool uninstall databricks-jobs-monitoring-dashboard
+```
 
-| Frequency | Extra value |
-| --- | --- |
-| Daily | None |
-| Weekly | `day_of_week` |
-| Fortnightly | `first_deadline_date` |
-| Monthly | `day_of_month` |
+`destroy` deletes the collector Job and the dashboard. It keeps the three tables, so no history is
+lost by accident. To delete them, run this in the SQL editor:
 
-The dashboard reports each deadline as:
-
-| Status | Meaning |
-| --- | --- |
-| `Pending` | The deadline has not arrived. |
-| `Met` | A successful run completed before the deadline. |
-| `Missed` | The deadline passed without a qualifying success. |
-
-A later success does not rewrite a historical miss. Monthly days 29, 30, and 31 use the final
-day in shorter months.
+```sql
+DROP TABLE <catalog>.<schema>.workflow_run_api_state;
+DROP TABLE <catalog>.<schema>.workflow_job_api_state;
+DROP TABLE <catalog>.<schema>.workflow_sla_config;
+```
 
 ## What the dashboard answers
 
@@ -240,27 +227,29 @@ day in shorter months.
 
 Five minutes is a polling target, not real-time alerting. Run state follows the 60-day Jobs API
 history window. Runs outside that window, or no longer returned by the API, are removed instead of
-being shown with stale state. Visible SLA history covers 60 days. Cost, task details, parameters,
-identities, and notebook output are outside this dashboard's scope.
+being shown with stale state. Cost, task details, parameters, identities, and notebook output are
+out of scope.
 
 ## Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
-| Configuration invalid | Open the collector Job run output, fix the listed errors, then redeploy. |
-| Storage creation denied | Grant namespace rights or use an existing catalog and schema. |
-| Dashboard data stale | Check the collector schedule, latest run, and run identity. |
+| `workflow-monitoring.yml is invalid` | Fix each listed line. Each error names its path, for example `workflows[0].sla.day_of_week`. |
+| Storage creation denied | Grant namespace rights, or set `create_catalog_and_schema_if_missing: false` and use an existing catalog and schema. |
+| Dashboard data stale | Check the collector schedule, its latest run, and the run identity's access. |
+| `No dev deploy found` | `open` and `destroy` use the state of an earlier `deploy` on this machine. Run `deploy` first. |
 
-Collector errors are stored in `workflow_job_api_state` with bounded error text.
+The collector reads the config before it writes any table. A bad config fails the run, and the
+tables keep the last good data. Collector errors per Job are stored in `workflow_job_api_state`.
+
+The CLI keeps the rendered bundle and the saved warehouse under
+`~/.cache/workflow-monitoring/` (or `$XDG_CACHE_HOME`), outside your repository. Deleting that
+folder is safe. The next `deploy` asks for the warehouse again.
 
 ### Remove data from an old workspace
 
-The collector retention delete only removes rows of the current workspace. It uses
-`WHERE workspace_id = '<current>'` in the collector at
-`src/collect_workflow_monitoring_jobs_api.py`.
-Rows from an old workspace stay forever.
-
-Get the old workspace ID, then run one delete per table in your SQL editor:
+Retention deletes only rows of the current workspace. Rows from a workspace you no longer monitor
+stay. Delete them with one statement per table:
 
 ```sql
 DELETE FROM <catalog>.<schema>.workflow_run_api_state WHERE workspace_id = '<old-workspace-id>';
@@ -268,24 +257,15 @@ DELETE FROM <catalog>.<schema>.workflow_job_api_state WHERE workspace_id = '<old
 DELETE FROM <catalog>.<schema>.workflow_sla_config WHERE workspace_id = '<old-workspace-id>';
 ```
 
-This deletes data permanently. Run it only for a workspace you no longer monitor.
-
-## Contributing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change the repository.
-
-## Documentation map
+## More
 
 | Goal | Read |
 | --- | --- |
-| Deploy the dashboard | This README |
-| Deploy without the wrapper | [Manual setup](docs/manual-setup.md) |
-| Try disposable sample Jobs | [Fast Logistics example](examples/fast-logistics/README.md) |
-| Change repository code | [Contributing](CONTRIBUTING.md) |
+| Deploy the bundle without the CLI | [Manual setup](docs/manual-setup.md) |
+| Try the dashboard with sample Jobs | [Fast Logistics example](examples/fast-logistics/README.md) |
+| Change this project | [Contributing](CONTRIBUTING.md) |
 | Publish a version | [Releasing](RELEASING.md) |
-| Learn AI/BI dashboards | [Databricks documentation](https://docs.databricks.com/aws/en/dashboards/) |
 
 ## License
 
-This project uses the [Apache License 2.0](LICENSE).
-Files that you copy from this repository keep this license.
+[Apache License 2.0](LICENSE).

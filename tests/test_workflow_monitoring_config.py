@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import textwrap
 import unittest
@@ -16,12 +17,13 @@ from tests._paths import REPOSITORY_ROOT
 # isort: split
 from workflow_monitoring_config import (
     CONFIGURATION_VERSION_2_MESSAGE,
-    _validate_schedule_fields,
     load_workflow_monitoring_configuration,
     workflow_sla_config_rows,
 )
 
-SCHEMA_PATH = REPOSITORY_ROOT / "src/workflow-monitoring.schema.json"
+SCHEMA_PATH = (
+    REPOSITORY_ROOT / "src/workflow_monitoring/bundle/collector/workflow-monitoring.schema.json"
+)
 
 
 def _load_configuration_yaml(configuration_yaml: str):
@@ -146,53 +148,58 @@ class ConfigurationTests(unittest.TestCase):
                     expected_workflow_count,
                 )
 
-    def test_schedule_specific_fields_are_required_and_exclusive(self) -> None:
-        invalid_schedule_cases = (
-            (
-                {"frequency": "weekly", "completion_time": "06:00"},
-                "weekly SLA requires a lowercase day_of_week",
-            ),
-            (
-                {
-                    "frequency": "weekly",
-                    "completion_time": "06:00",
-                    "day_of_week": "monday",
-                    "day_of_month": 1,
-                },
-                "weekly SLA does not accept first_deadline_date or day_of_month",
-            ),
-            (
-                {"frequency": "fortnightly", "completion_time": "06:00"},
-                "fortnightly SLA requires first_deadline_date",
-            ),
-            (
-                {
-                    "frequency": "fortnightly",
-                    "completion_time": "06:00",
-                    "first_deadline_date": "2026-01-12",
-                    "day_of_week": "monday",
-                },
-                "fortnightly SLA does not accept day_of_week or day_of_month",
-            ),
-            (
-                {"frequency": "monthly", "completion_time": "06:00"},
-                "monthly SLA requires day_of_month from 1 to 31",
-            ),
-            (
-                {
-                    "frequency": "monthly",
-                    "completion_time": "06:00",
-                    "day_of_month": 1,
-                    "first_deadline_date": "2026-01-12",
-                },
-                "monthly SLA does not accept day_of_week or first_deadline_date",
-            ),
+    def test_deployment_block_is_optional_and_checked(self) -> None:
+        configuration = _load_configuration_yaml(
+            """
+            version: 3
+            default_timezone: UTC
+            deployment:
+              catalog: ops
+              schema: job_monitoring
+              create_catalog_and_schema_if_missing: false
+              dashboard_viewer_group: data-platform
+              prod_service_principal: 00000000-0000-0000-0000-000000000000
+            workflows: []
+            """
+        )
+        self.assertEqual(configuration.deployment["catalog"], "ops")
+        self.assertIs(configuration.deployment["create_catalog_and_schema_if_missing"], False)
+        self.assertEqual(
+            _load_configuration_yaml(
+                "version: 3\ndefault_timezone: UTC\nworkflows: []\n"
+            ).deployment,
+            {},
         )
 
-        for schedule_document, expected_error in invalid_schedule_cases:
-            with self.subTest(schedule_document=schedule_document):
-                with self.assertRaisesRegex(ValueError, expected_error):
-                    _validate_schedule_fields(schedule_document)
+        invalid_cases = (
+            ("catalog: bad.name", "deployment.catalog: 'bad.name' does not match"),
+            ("warehouse_id: '123'", "Additional properties are not allowed"),
+            ("create_catalog_and_schema_if_missing: 'no'", "is not of type 'boolean'"),
+        )
+        for deployment_line, expected_error in invalid_cases:
+            with self.subTest(deployment_line=deployment_line):
+                with self.assertRaisesRegex(ValueError, re.escape(expected_error)):
+                    _load_configuration_yaml(
+                        "version: 3\ndefault_timezone: UTC\nworkflows: []\n"
+                        f"deployment:\n  {deployment_line}\n"
+                    )
+
+    def test_configured_job_ids_include_inactive_workflows(self) -> None:
+        configuration = _load_configuration_yaml(
+            """
+            version: 3
+            default_timezone: UTC
+            workflows:
+              - job_id: 1
+                monitoring_status: active
+                sla: {frequency: daily, completion_time: "06:00"}
+              - job_id: 2
+                monitoring_status: inactive
+                sla: {frequency: daily, completion_time: "06:00"}
+            """
+        )
+        self.assertEqual(configuration.configured_job_ids, {1, 2})
+        self.assertEqual([workflow.job_id for workflow in configuration.active_workflows], [1])
 
     def test_invalid_schema_document_reports_the_schema_path(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
