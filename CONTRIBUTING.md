@@ -37,8 +37,8 @@ To work in a container, open the repository in a dev container, for example in G
 or VS Code. `.devcontainer/` installs the pinned uv and Databricks CLI and runs
 `uv sync --locked`.
 
-Users of the dashboard need the Databricks CLI, uv, and Git. They install the `workflow-monitoring`
-CLI from a release tag with `uv tool install`. To try your change the same way, run
+Users of the dashboard need the Databricks CLI and Python 3.11 or later. They install the
+`workflow-monitoring` CLI from a release tag with `install.sh`. To try your change the same way, run
 `uv run workflow-monitoring` with `--project-dir` pointing at a scratch folder, or from this
 clone's root, where Git ignores `workflow-monitoring.yml`.
 

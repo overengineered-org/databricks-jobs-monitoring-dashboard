@@ -466,6 +466,9 @@ def deploy_project(
             prompts=prompts,
         )
         _, configuration = read_configuration(project_directory)
+        if not configuration.configured_job_ids:
+            print("Nothing deployed. Run 'workflow-monitoring deploy' again to tick Jobs.")
+            return 0
 
     bundle_directory = render_bundle(project_directory, configuration.deployment)
     warehouse_id = warehouse_id or saved_warehouse_id(bundle_directory, target)

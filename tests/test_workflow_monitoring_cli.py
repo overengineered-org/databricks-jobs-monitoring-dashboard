@@ -484,6 +484,17 @@ class DeployTests(FakeDatabricksTestCase):
         self.assertIn(cli.schema_url(), self.configuration_path.read_text(encoding="utf-8"))
         self.assertIn(JOBS_LIST, self.logged_commands())
 
+    def test_ticking_no_jobs_in_the_picker_deploys_nothing(self) -> None:
+        self.configuration_path.unlink()
+        self.choose_jobs.return_value = []
+
+        exit_code, output = self.deploy()
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn("Nothing deployed", output)
+        self.assertEqual(self.logged_commands(), [JOBS_LIST])
+        self.confirm.assert_not_called()
+
     def test_invalid_config_fails_before_any_databricks_call(self) -> None:
         self.configuration_path.write_text(
             MONITORED_CONFIGURATION.replace("frequency: daily", "frequency: hourly"),

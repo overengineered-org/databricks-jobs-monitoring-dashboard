@@ -12,7 +12,7 @@ need it.
 
 This repository is a product: the `workflow-monitoring` CLI. The Python package ships a
 Databricks bundle. A Python collector in the bundle polls the Jobs API into Delta tables, and an
-AI/BI dashboard reads them. Adopters install the CLI with `uv tool install` and keep only
+AI/BI dashboard reads them. Adopters install the CLI with `install.sh`, which needs only Python, and keep only
 `workflow-monitoring.yml` in their own project.
 
 | Path | Content |
