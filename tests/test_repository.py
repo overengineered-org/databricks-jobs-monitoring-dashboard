@@ -16,6 +16,7 @@ from workflow_monitoring.cli import MINIMUM_DATABRICKS_CLI_VERSION
 
 BUNDLE_PATH = REPOSITORY_ROOT / "src/workflow_monitoring/bundle/databricks.yml"
 RELEASE_SCRIPT_PATH = REPOSITORY_ROOT / "scripts/release.sh"
+INSTALL_SCRIPT_PATH = REPOSITORY_ROOT / "install.sh"
 LOCAL_VALIDATION_SCRIPT_PATH = REPOSITORY_ROOT / "scripts/run-local-validation.sh"
 ACT_DOCKERFILE_PATH = REPOSITORY_ROOT / ".act/Dockerfile"
 
@@ -65,19 +66,25 @@ class ReleaseTagContractTests(unittest.TestCase):
         project_version = tomllib.loads(
             (REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8")
         )["project"]["version"]
-        # Matches `...dashboard@v0.5.0` and `git clone --branch v0.5.0`.
-        tag_pattern = re.compile(r"(?:@|--branch )v(\d+\.\d+\.\d+)")
+        # Matches `...dashboard@v0.5.0`, `git clone --branch v0.5.0`, and `.../v0.5.0/install.sh`.
+        tag_pattern = re.compile(r"(?:@|--branch |/)v(\d+\.\d+\.\d+)")
         documented_tags = []
         for documentation_path in (
             REPOSITORY_ROOT / "README.md",
             REPOSITORY_ROOT / "docs/manual-setup.md",
+            INSTALL_SCRIPT_PATH,
         ):
             text = documentation_path.read_text(encoding="utf-8")
             documented_tags += [(documentation_path.name, tag) for tag in tag_pattern.findall(text)]
 
-        self.assertGreaterEqual(len(documented_tags), 3)
+        self.assertGreaterEqual(len(documented_tags), 4)
         for documentation_name, tag in documented_tags:
             self.assertEqual(tag, project_version, documentation_name)
+        # The installer installs this version when the user sets none.
+        self.assertIn(
+            f'version="${{WORKFLOW_MONITORING_VERSION:-{project_version}}}"',
+            INSTALL_SCRIPT_PATH.read_text(encoding="utf-8"),
+        )
 
 
 class BundleAndCliVersionContractTests(unittest.TestCase):
@@ -169,6 +176,12 @@ class ShellScriptContractTests(unittest.TestCase):
                     text=True,
                 )
                 self.assertEqual(syntax_check.returncode, 0, syntax_check.stderr)
+
+    def test_installer_passes_posix_sh_syntax_check(self) -> None:
+        syntax_check = subprocess.run(
+            ["sh", "-n", str(INSTALL_SCRIPT_PATH)], check=False, capture_output=True, text=True
+        )
+        self.assertEqual(syntax_check.returncode, 0, syntax_check.stderr)
 
     def test_release_script_help_documents_check_or_publish(self) -> None:
         help_check = subprocess.run(

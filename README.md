@@ -20,13 +20,13 @@ the Jobs API for only the Jobs you select, so the view stays fresh and focused.
 
 A first deploy takes about 10 minutes.
 
-**1. Install the prerequisites:** the
-[Databricks CLI](https://docs.databricks.com/dev-tools/cli/install) 1.22.1 or later,
-[uv](https://docs.astral.sh/uv/getting-started/installation/), and Git. On macOS:
+**1. Check the prerequisites:** the
+[Databricks CLI](https://docs.databricks.com/dev-tools/cli/install) 1.22.1 or later, and Python
+3.11 or later. You need no other tool. On macOS with Homebrew:
 
 ```sh
 brew tap databricks/tap
-brew install databricks uv git
+brew install databricks python
 ```
 
 **2. Sign in to your workspace.** Skip this if `databricks auth profiles` already shows a valid
@@ -39,7 +39,21 @@ databricks auth login --host https://dbc-1234.cloud.databricks.com
 **3. Install `workflow-monitoring`:**
 
 ```sh
-uv tool install git+https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard@v0.5.0
+curl -fsSL https://raw.githubusercontent.com/overengineered-org/databricks-jobs-monitoring-dashboard/v0.5.0/install.sh | sh
+```
+
+The installer uses only Python. It puts the tool in a private virtual environment under
+`~/.local/share/workflow-monitoring/` and the command in `~/.local/bin/`. It never uses `sudo`.
+If you already use [uv](https://docs.astral.sh/uv/) or pipx, install the same release with
+`uv tool install git+https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard@v0.5.0`
+or the matching `pipx install` command instead.
+
+On Windows, install into a virtual environment yourself:
+
+```powershell
+py -m venv $HOME\workflow-monitoring
+& $HOME\workflow-monitoring\Scripts\pip install https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard/archive/refs/tags/v0.5.0.tar.gz
+& $HOME\workflow-monitoring\Scripts\workflow-monitoring --version
 ```
 
 **4. Deploy from a project folder.** Use a new folder, or a folder in your team's repository:
@@ -168,17 +182,18 @@ is set:
 export DATABRICKS_HOST=https://dbc-1234.cloud.databricks.com
 export DATABRICKS_CLIENT_ID=00000000-0000-0000-0000-000000000000
 export DATABRICKS_CLIENT_SECRET="$SERVICE_PRINCIPAL_SECRET"
-uv tool install git+https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard@v0.5.0
+curl -fsSL https://raw.githubusercontent.com/overengineered-org/databricks-jobs-monitoring-dashboard/v0.5.0/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 workflow-monitoring validate
 workflow-monitoring deploy --target prod --warehouse-id 1234567890abcdef --yes
 ```
 
 ## Upgrade
 
-Install the new release over the old one, then deploy each target you use:
+Run the installer of the new release, then deploy each target you use:
 
 ```sh
-uv tool install --force git+https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard@v<new-version>
+curl -fsSL https://raw.githubusercontent.com/overengineered-org/databricks-jobs-monitoring-dashboard/v<new-version>/install.sh | sh
 workflow-monitoring deploy
 ```
 
@@ -203,7 +218,7 @@ dashboard.
 
 ```sh
 workflow-monitoring destroy --target dev
-uv tool uninstall databricks-jobs-monitoring-dashboard
+rm -rf ~/.local/share/workflow-monitoring ~/.local/bin/workflow-monitoring ~/.cache/workflow-monitoring
 ```
 
 `destroy` deletes the collector Job and the dashboard. It keeps the three tables, so no history is

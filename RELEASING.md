@@ -56,10 +56,10 @@ version-bump pull request with the next patch version instead.
 
 ## 5. Test the published tag
 
-Install the tag the way adopters do, then check the CLI offline in an empty folder:
+Install the tag the way adopters do, then check the CLI in an empty folder:
 
 ```sh
-uv tool install --force git+https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard@v<version>
+curl -fsSL https://raw.githubusercontent.com/overengineered-org/databricks-jobs-monitoring-dashboard/v<version>/install.sh | sh
 mkdir -p /tmp/check && cd /tmp/check
 workflow-monitoring --version
 workflow-monitoring select-jobs --dry-run --profile <your-profile>
@@ -67,7 +67,8 @@ workflow-monitoring validate
 ```
 
 `select-jobs --dry-run` creates the config, reads the Jobs list, and writes no entries. Also
-update the version in the README install commands in the version-bump pull request.
+update the version in `install.sh` and the README install commands in the version-bump pull
+request. `test_documented_install_tags_match_the_project_version` fails until they match.
 
 ## What the release script proves
 
