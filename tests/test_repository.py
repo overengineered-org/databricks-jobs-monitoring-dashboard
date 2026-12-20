@@ -17,6 +17,7 @@ from workflow_monitoring.cli import MINIMUM_DATABRICKS_CLI_VERSION
 BUNDLE_PATH = REPOSITORY_ROOT / "src/workflow_monitoring/bundle/databricks.yml"
 RELEASE_SCRIPT_PATH = REPOSITORY_ROOT / "scripts/release.sh"
 INSTALL_SCRIPT_PATH = REPOSITORY_ROOT / "install.sh"
+DEV_SMOKE_TEST_SCRIPT_PATH = REPOSITORY_ROOT / "scripts/dev-smoke-test.sh"
 LOCAL_VALIDATION_SCRIPT_PATH = REPOSITORY_ROOT / "scripts/run-local-validation.sh"
 ACT_DOCKERFILE_PATH = REPOSITORY_ROOT / ".act/Dockerfile"
 
@@ -177,11 +178,20 @@ class ShellScriptContractTests(unittest.TestCase):
                 )
                 self.assertEqual(syntax_check.returncode, 0, syntax_check.stderr)
 
-    def test_installer_passes_posix_sh_syntax_check(self) -> None:
-        syntax_check = subprocess.run(
-            ["sh", "-n", str(INSTALL_SCRIPT_PATH)], check=False, capture_output=True, text=True
-        )
-        self.assertEqual(syntax_check.returncode, 0, syntax_check.stderr)
+    def test_installer_and_smoke_test_pass_posix_sh_syntax_check(self) -> None:
+        for script_path in (INSTALL_SCRIPT_PATH, DEV_SMOKE_TEST_SCRIPT_PATH):
+            syntax_check = subprocess.run(
+                ["sh", "-n", str(script_path)], check=False, capture_output=True, text=True
+            )
+            self.assertEqual(
+                syntax_check.returncode, 0, f"{script_path.name}: {syntax_check.stderr}"
+            )
+
+    def test_smoke_test_never_destroys(self) -> None:
+        script = DEV_SMOKE_TEST_SCRIPT_PATH.read_text(encoding="utf-8")
+        commands = [line for line in script.splitlines() if line.lstrip().startswith('"$cli"')]
+        self.assertGreaterEqual(len(commands), 4)
+        self.assertFalse([command for command in commands if "destroy" in command])
 
     def test_release_script_help_documents_check_or_publish(self) -> None:
         help_check = subprocess.run(

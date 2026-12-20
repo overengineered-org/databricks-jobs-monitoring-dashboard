@@ -20,7 +20,7 @@ AI/BI dashboard reads them. Adopters install the CLI with `install.sh`, which ne
 | `src/workflow_monitoring/cli.py` | The CLI: select-jobs, deploy, validate, open, destroy |
 | `src/workflow_monitoring/bundle/` | The packaged bundle: `databricks.yml`, `resources/`, the collector with its config rules and schema, the built dashboard, and the config template. Upstream, the template lists no Jobs. |
 | `dashboard/` | Dashboard sources: scaffold, dataset SQL, Vega-Lite charts |
-| `scripts/` | Dashboard build, checks, release |
+| `scripts/` | Dashboard build, checks, release, dev smoke test |
 | `tests/` | Unit tests. They need no Databricks workspace. |
 
 ## Setup
