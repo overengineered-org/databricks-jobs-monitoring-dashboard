@@ -1,7 +1,7 @@
 [project]
 name = "databricks-jobs-monitoring-dashboard"
-version = "0.4.1"
-description = "Generate a Jobs API-backed Databricks dashboard for workflow SLA, reliability, and trends."
+version = "0.5.0"
+description = "Monitor Databricks Lakeflow Jobs: failures, run duration, and SLA deadlines in one AI/BI dashboard, deployed by one CLI."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
@@ -20,16 +20,22 @@ dependencies = [
 ]
 
 [project.scripts]
-workflow-monitoring = "workflow_monitoring_cli:main"
+workflow-monitoring = "workflow_monitoring.cli:main"
 
 [build-system]
 requires = ["hatchling>=1.27.0,<2.0.0"]
 build-backend = "hatchling.build"
 
-# The CLI runs from a clone with `uv run`. It shares the config rules with the collector.
+[project.urls]
+Homepage = "https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard"
+Issues = "https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard/issues"
+
+# The wheel ships the CLI and the whole Databricks bundle under workflow_monitoring/bundle/.
 [tool.hatch.build.targets.wheel]
-only-include = ["src/workflow_monitoring_cli.py", "src/workflow_monitoring_config.py"]
-sources = ["src"]
+packages = ["src/workflow_monitoring"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/workflow_monitoring", "README.md", "LICENSE"]
 
 [dependency-groups]
 dev = [

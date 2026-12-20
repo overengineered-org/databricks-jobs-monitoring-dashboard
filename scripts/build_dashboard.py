@@ -10,38 +10,30 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-try:
-    from scripts.dashboard_constants import (
-        METRIC_WINDOW_DAYS,
-        RUN_WINDOW_DAYS,
-        SLA_RUN_WINDOW_DAYS,
-        SLA_TARGET_RATE,
-        STALE_THRESHOLD_MINUTES,
-    )
-except ImportError:  # The build script also runs directly from scripts/.
-    from dashboard_constants import (
-        METRIC_WINDOW_DAYS,
-        RUN_WINDOW_DAYS,
-        SLA_RUN_WINDOW_DAYS,
-        SLA_TARGET_RATE,
-        STALE_THRESHOLD_MINUTES,
-    )
+# Must stay equal to RUN_HISTORY_RETENTION_DAYS in the collector.
+# The collector deletes older runs, so the dashboard never reads beyond this window.
+RUN_WINDOW_DAYS = 60
+SLA_RUN_WINDOW_DAYS = 100
+METRIC_WINDOW_DAYS = 30
+STALE_THRESHOLD_MINUTES = 20
+SLA_TARGET_RATE = 0.99
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SCAFFOLD_PATH = REPOSITORY_ROOT / "src/dashboards/workflow-monitoring.scaffold.lvdash.json"
-DEFAULT_DASHBOARD_PATH = REPOSITORY_ROOT / "src/dashboards/workflow-monitoring.lvdash.json"
+SOURCE_DIRECTORY = REPOSITORY_ROOT / "dashboard"
+SQL_DIRECTORY = SOURCE_DIRECTORY / "sql"
+DEFAULT_SCAFFOLD_PATH = SOURCE_DIRECTORY / "scaffold.lvdash.json"
+DEFAULT_DASHBOARD_PATH = (
+    REPOSITORY_ROOT / "src/workflow_monitoring/bundle/dashboards/workflow-monitoring.lvdash.json"
+)
 DATASET_SQL_FILES = {
-    "workflow_status": REPOSITORY_ROOT / "src/dashboards/sql/workflow_status.sql",
-    "run_history": REPOSITORY_ROOT / "src/dashboards/sql/run_history.sql",
-    "sla_history": REPOSITORY_ROOT / "src/dashboards/sql/sla_history.sql",
+    name: SQL_DIRECTORY / f"{name}.sql"
+    for name in ("workflow_status", "run_history", "sla_history")
 }
 FRAGMENT_FILES = {
-    "weekday_number": REPOSITORY_ROOT / "src/dashboards/sql/fragments/weekday_number.sql",
-    "deadline_dates": REPOSITORY_ROOT / "src/dashboards/sql/fragments/deadline_dates.sql",
-    "deadline_instant": REPOSITORY_ROOT / "src/dashboards/sql/fragments/deadline_instant.sql",
-    "deadline_status": REPOSITORY_ROOT / "src/dashboards/sql/fragments/deadline_status.sql",
+    name: SQL_DIRECTORY / "fragments" / f"{name}.sql"
+    for name in ("weekday_number", "deadline_dates", "deadline_instant", "deadline_status")
 }
-REGRESSION_SQL_PATH = REPOSITORY_ROOT / "src/dashboards/sql/regression.sql"
+REGRESSION_SQL_PATH = SQL_DIRECTORY / "regression.sql"
 
 # The weekly branch anchors at a target weekday, then steps by week offsets.
 CURRENT_WEEKLY_ANCHOR_DATE = "date_add(local_today, -pmod(dayofweek(local_today) - target_day, 7))"
@@ -75,17 +67,7 @@ DEADLINE_DATE_WINDOWS = {
 # than the sla_history display window.
 REGRESSION_DEADLINE_DATE_WINDOWS = {
     "current_deadline_dates": DEADLINE_DATE_WINDOWS["workflow_status"],
-    "history_deadline_dates": {
-        "daily_window_start_days": 61,
-        "daily_window_end_days": 2,
-        "weekly_anchor_date": HISTORY_WEEKLY_ANCHOR_DATE,
-        "weekly_offset_start": -1,
-        "weekly_offset_end": 14,
-        "fortnightly_offset_start": -5,
-        "fortnightly_offset_end": 3,
-        "monthly_offset_start": -3,
-        "monthly_offset_end": 2,
-    },
+    "history_deadline_dates": {**DEADLINE_DATE_WINDOWS["sla_history"], "daily_window_end_days": 2},
 }
 DEADLINE_INSTANT_PARAMETERS = {"timezone": "timezone"}
 DEADLINE_STATUS_PARAMETERS = {"run_identity": "run_id", "current_instant": "current_timestamp()"}
@@ -112,18 +94,16 @@ DATASET_CONSTANT_VALUES = {
     },
 }
 CUSTOM_VISUALIZATION_FILES = {
-    "{{SLA_DELIVERY_CALENDAR_VEGA}}": (
-        REPOSITORY_ROOT / "src/visualizations/sla-delivery-calendar.vega.json"
-    ),
-    "{{DELIVERY_MARGIN_TIMELINE_VEGA}}": (
-        REPOSITORY_ROOT / "src/visualizations/delivery-margin-timeline.vega.json"
-    ),
-    "{{WORKFLOW_RISK_MAP_VEGA}}": (
-        REPOSITORY_ROOT / "src/visualizations/workflow-risk-map.vega.json"
-    ),
-    "{{RUN_DURATION_LANES_VEGA}}": (
-        REPOSITORY_ROOT / "src/visualizations/run-duration-lanes.vega.json"
-    ),
+    # The scaffold marks each chart as {{<NAME>_VEGA}}, for example {{WORKFLOW_RISK_MAP_VEGA}}.
+    "{{" + name.upper().replace("-", "_") + "_VEGA}}": (
+        SOURCE_DIRECTORY / "visualizations" / f"{name}.vega.json"
+    )
+    for name in (
+        "sla-delivery-calendar",
+        "delivery-margin-timeline",
+        "workflow-risk-map",
+        "run-duration-lanes",
+    )
 }
 
 

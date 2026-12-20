@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard/src/workflow-monitoring.schema.json",
-  "$comment": "This schema powers editor completion and the frequency-specific field rules. Python rechecks the schedule fields and checks the IANA timezones and the duplicate job IDs at load time.",
+  "$id": "https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard/src/workflow_monitoring/bundle/collector/workflow-monitoring.schema.json",
+  "$comment": "This schema powers editor completion and every single-field and frequency rule. Python adds only the IANA timezone and duplicate job ID checks at load time.",
   "title": "Databricks workflow monitoring configuration",
   "type": "object",
   "additionalProperties": false,
@@ -17,9 +17,46 @@
       "type": "array",
       "description": "Configured Databricks jobs. Only active entries are monitored.",
       "items": { "$ref": "#/$defs/workflow" }
-    }
+    },
+    "deployment": { "$ref": "#/$defs/deployment" }
   },
   "$defs": {
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional deployment settings. The workflow-monitoring CLI passes them to the bundle. Every field has a default.",
+      "properties": {
+        "catalog": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*$",
+          "description": "Unity Catalog catalog for the three collector tables. Default: workflow_monitoring."
+        },
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*$",
+          "description": "Unity Catalog schema for the three collector tables. Default: lakeflow_jobs."
+        },
+        "create_catalog_and_schema_if_missing": {
+          "type": "boolean",
+          "description": "Create the catalog and schema when the collector starts. Set false to use existing ones. Default: true."
+        },
+        "dashboard_display_name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Dashboard name, also used in the collector Job name. Default: Databricks Workflow Monitoring Dashboard."
+        },
+        "dashboard_viewer_group": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Databricks group that can view the dashboard. Default: users."
+        },
+        "prod_service_principal": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Application ID of the service principal that runs the prod collector. Without it, prod runs as the deploying user."
+        }
+      }
+    },
     "workflow": {
       "type": "object",
       "additionalProperties": false,

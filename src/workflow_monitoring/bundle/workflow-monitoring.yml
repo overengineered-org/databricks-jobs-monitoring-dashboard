@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./collector/workflow-monitoring.schema.json
+
+# Add Jobs with `workflow-monitoring select-jobs`, or edit this file by hand.
+# Check it with `workflow-monitoring validate`. Publish it with `workflow-monitoring deploy`.
+version: 3
+
+default_timezone: "UTC"
+
+# Optional. Every value below is the default.
+# deployment:
+#   catalog: workflow_monitoring
+#   schema: lakeflow_jobs
+#   create_catalog_and_schema_if_missing: true
+#   dashboard_display_name: Databricks Workflow Monitoring Dashboard
+#   dashboard_viewer_group: users
+#   prod_service_principal: 00000000-0000-0000-0000-000000000000
+
+# Job names come from the Jobs API. Each entry looks like this:
+#
+#   - job_id: 123456
+#     monitoring_status: active
+#     sla:
+#       frequency: daily
+#       completion_time: "06:00"
+workflows: []

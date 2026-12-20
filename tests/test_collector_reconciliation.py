@@ -19,11 +19,15 @@ from collect_workflow_monitoring_jobs_api import (
     _normalized_run_state,
     _stored_nonterminal_run_ids_for_reconciliation,
 )
+
 from tests.fakes import StoredRunStateDataFrame
 
 REPOSITORY_ROOT = tests._paths.REPOSITORY_ROOT
 
-JOBS_API_COLLECTOR_PATH = REPOSITORY_ROOT / "src/collect_workflow_monitoring_jobs_api.py"
+JOBS_API_COLLECTOR_PATH = (
+    REPOSITORY_ROOT
+    / "src/workflow_monitoring/bundle/collector/collect_workflow_monitoring_jobs_api.py"
+)
 
 
 class CollectorReconciliationTests(unittest.TestCase):

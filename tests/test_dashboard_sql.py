@@ -16,12 +16,14 @@ import tests._paths  # noqa: F401 -- puts the repository root and src/ on sys.pa
 
 # isort: split
 from collect_workflow_monitoring_jobs_api import RUN_HISTORY_RETENTION_DAYS
-from scripts.build_dashboard import CUSTOM_VISUALIZATION_FILES
-from scripts.dashboard_constants import RUN_WINDOW_DAYS
+
+from scripts.build_dashboard import CUSTOM_VISUALIZATION_FILES, RUN_WINDOW_DAYS
 from tests._paths import REPOSITORY_ROOT
 
-SCAFFOLD_PATH = REPOSITORY_ROOT / "src/dashboards/workflow-monitoring.scaffold.lvdash.json"
-GENERATED_DASHBOARD_PATH = REPOSITORY_ROOT / "src/dashboards/workflow-monitoring.lvdash.json"
+SCAFFOLD_PATH = REPOSITORY_ROOT / "dashboard/scaffold.lvdash.json"
+GENERATED_DASHBOARD_PATH = (
+    REPOSITORY_ROOT / "src/workflow_monitoring/bundle/dashboards/workflow-monitoring.lvdash.json"
+)
 SQL_VALIDATION_SCRIPT_PATH = REPOSITORY_ROOT / "scripts/validate-sql-datasets.sh"
 
 
@@ -295,9 +297,10 @@ class SqlValidationScriptTests(unittest.TestCase):
             )
 
         self.assertEqual(validation_process.returncode, 1)
+        # uv can print its own warnings first, so check only the script's last line.
         self.assertEqual(
-            validation_process.stderr,
-            "sla_regressions: FAILED: synthetic SQL failure\n",
+            validation_process.stderr.splitlines()[-1],
+            "sla_regressions: FAILED: synthetic SQL failure",
         )
 
     def test_requires_the_schema_argument(self) -> None:

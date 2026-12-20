@@ -14,16 +14,16 @@ The maintainers answer as soon as they can and agree a disclosure date with you.
 
 ## Supported versions
 
-Only the latest release gets security fixes. Upgrade with `git pull`, as the
+Only the latest release gets security fixes. Upgrade the CLI, as the
 [README](README.md#upgrade) describes.
 
 ## Scope
 
 In scope:
 
-- The collector in `src/collect_workflow_monitoring_jobs_api.py` and its config rules
-- The `workflow-monitoring` wrapper in `src/workflow_monitoring_cli.py`
-- The bundle definition in `databricks.yml` and `resources/`
+- The `workflow-monitoring` CLI in `src/workflow_monitoring/cli.py`
+- The packaged bundle in `src/workflow_monitoring/bundle/`, including the collector and its
+  config rules
 - The GitHub workflows in `.github/workflows/`
 
 Out of scope: Databricks itself, the Databricks CLI, and your workspace configuration. Report

@@ -1,29 +1,18 @@
+# The workflow-monitoring CLI copies this bundle into <project>/.workflow-monitoring/ and deploys
+# it from there. Adopters never edit this file. They set the variables in the `deployment`
+# block of their workflow-monitoring.yml.
 bundle:
   name: workflow_monitoring
-  # Keep local, Act, and deployment behavior on the reviewed CLI generation.
   databricks_cli_version: ">= 1.22.1"
 
-# Keep resource definitions small by storing each resource in resources/.
 include:
   - resources/*.yml
 
-# Keep repository tooling out of the workspace. The collector reads workflow-monitoring.yml and
-# src/. The dashboard file stays synced, because the dashboard resource reads it.
 sync:
   exclude:
-    - "*.md"
-    - .act/**
-    - .github/**
-    - docs/**
-    - examples/**
-    - pyproject.toml
-    - scripts/**
-    - tests/**
-    - uv.lock
-    - src/visualizations/**
-    - src/workflow_monitoring_cli.py
+    - "**/__pycache__/**"
 
-# The warehouse is BYO. `workflow-monitoring deploy` saves it per target in the git-ignored
+# The CLI writes these values to the git-ignored
 # .databricks/bundle/<target>/variable-overrides.json. No workspace ID or profile is stored here.
 variables:
   warehouse_id:
@@ -49,7 +38,8 @@ targets:
   dev:
     default: true
     mode: development
-  # Production uses one stable path for each user, bundle, and target.
+  # Production uses one stable path for each user, bundle, and target. The CLI adds run_as when
+  # deployment.prod_service_principal is set.
   prod:
     mode: production
     presets:

@@ -12,7 +12,7 @@ uv run ruff check .
 uv run python -m unittest discover -s tests -v
 
 # The built dashboard must match its scaffold, SQL, and Vega-Lite sources.
-dashboard_path="src/dashboards/workflow-monitoring.lvdash.json"
+dashboard_path="src/workflow_monitoring/bundle/dashboards/workflow-monitoring.lvdash.json"
 dashboard_snapshot="$(mktemp)"
 trap 'rm -f "$dashboard_snapshot"' EXIT
 cp "$dashboard_path" "$dashboard_snapshot"

@@ -56,13 +56,31 @@ version-bump pull request with the next patch version instead.
 
 ## 5. Test the published tag
 
-Clone the tag and check the wrapper offline:
+Install the tag the way adopters do, then check the CLI in an empty folder:
 
 ```sh
-git clone --branch v<version> https://github.com/overengineered-org/databricks-jobs-monitoring-dashboard.git /tmp/check
-cd /tmp/check
-uv run workflow-monitoring --version
+curl -fsSL https://raw.githubusercontent.com/overengineered-org/databricks-jobs-monitoring-dashboard/v<version>/install.sh | sh
+mkdir -p /tmp/check && cd /tmp/check
+workflow-monitoring --version
+workflow-monitoring select-jobs --dry-run --profile <your-profile>
+workflow-monitoring validate
 ```
+
+`select-jobs --dry-run` creates the config, reads the Jobs list, and writes no entries.
+
+To test a branch or tag against a real dev target before or after a release, run
+`scripts/dev-smoke-test.sh` in an empty folder. It installs that ref, then runs deploy, open, a
+second deploy, and validate. It never runs destroy. The deploy starts serverless compute and a
+SQL warehouse, so run it only on a workspace where that cost is fine:
+
+```sh
+mkdir -p /tmp/smoke && cd /tmp/smoke
+curl -fsSL https://raw.githubusercontent.com/overengineered-org/databricks-jobs-monitoring-dashboard/main/scripts/dev-smoke-test.sh -o dev-smoke-test.sh
+sh dev-smoke-test.sh <your-profile> <branch-or-tag>
+```
+
+Also update the version in `install.sh` and the README install commands in the version-bump
+pull request. `test_documented_install_tags_match_the_project_version` fails until they match.
 
 ## What the release script proves
 

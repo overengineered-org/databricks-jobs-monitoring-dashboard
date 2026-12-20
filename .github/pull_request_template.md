@@ -8,7 +8,7 @@
 
 ## Deployed fields
 
-<!-- If databricks.yml or resources/ changed, list each deployed field that changes. Otherwise write "None". -->
+<!-- If anything in src/workflow_monitoring/bundle/ changed, list each deployed field that changes. Otherwise write "None". -->
 
 ## Validation
 

@@ -4,11 +4,11 @@ resources:
     workflow_monitoring:
       display_name: ${var.dashboard_display_name}
       # This generated file is tracked so reviewers can inspect the final SQL.
-      file_path: ../src/dashboards/workflow-monitoring.lvdash.json
+      file_path: ../dashboards/workflow-monitoring.lvdash.json
       # The dashboard reads the same tables as the collector.
       dataset_catalog: ${var.catalog}
       dataset_schema: ${var.schema}
-      # The caller supplies the SQL warehouse ID with --var.
+      # The CLI saves the SQL warehouse ID per target.
       warehouse_id: ${var.warehouse_id}
       # Viewers use the deployer's embedded credentials to run dashboard SQL.
       embed_credentials: true

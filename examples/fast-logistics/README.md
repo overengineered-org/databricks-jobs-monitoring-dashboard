@@ -42,17 +42,17 @@ All jobs use serverless compute and have a 60-second timeout. Running a job can 
 
 ## 3. Add the jobs to monitoring
 
-From the repository root, tick the four Fast Logistics Jobs, then deploy:
+In your monitoring project folder, tick the four Fast Logistics Jobs, then deploy:
 
 ```sh
-uv run workflow-monitoring select-jobs --profile "$PROFILE" --name-contains "Fast Logistics"
-uv run workflow-monitoring deploy --profile "$PROFILE"
+workflow-monitoring select-jobs --profile "$PROFILE" --name-contains "Fast Logistics"
+workflow-monitoring deploy --profile "$PROFILE"
 ```
 
 ## 4. Remove the example
 
 If you added the Jobs to monitoring, remove each Fast Logistics entry from
-`workflow-monitoring.yml`, then run `uv run workflow-monitoring deploy` again. Then remove the four
+`workflow-monitoring.yml`, then run `workflow-monitoring deploy` again. Then remove the four
 disposable Jobs:
 
 ```sh

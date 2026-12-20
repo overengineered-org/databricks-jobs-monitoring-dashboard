@@ -35,8 +35,11 @@ from workflow_monitoring_config import (
 
 REPOSITORY_ROOT = tests._paths.REPOSITORY_ROOT
 
-COLLECTOR_JOB_PATH = REPOSITORY_ROOT / "resources/workflow-monitoring.collector.job.yml"
-JOBS_API_COLLECTOR_PATH = REPOSITORY_ROOT / "src/collect_workflow_monitoring_jobs_api.py"
+COLLECTOR_JOB_PATH = REPOSITORY_ROOT / "src/workflow_monitoring/bundle/resources/collector.job.yml"
+JOBS_API_COLLECTOR_PATH = (
+    REPOSITORY_ROOT
+    / "src/workflow_monitoring/bundle/collector/collect_workflow_monitoring_jobs_api.py"
+)
 
 
 class JobsApiCollectorTests(unittest.TestCase):
@@ -48,7 +51,9 @@ class JobsApiCollectorTests(unittest.TestCase):
         self.assertNotEqual(first_line, "# Databricks notebook source")
 
     def test_source_files_do_not_look_up_file_paths(self) -> None:
-        for source_path in (REPOSITORY_ROOT / "src").rglob("*.py"):
+        for source_path in (REPOSITORY_ROOT / "src/workflow_monitoring/bundle/collector").rglob(
+            "*.py"
+        ):
             with self.subTest(source_path=source_path):
                 self.assertNotIn(
                     "__file__",
@@ -289,7 +294,7 @@ class JobsApiCollectorTests(unittest.TestCase):
                     "--config-path",
                     "workflow-monitoring.yml",
                     "--schema-path",
-                    "src/workflow-monitoring.schema.json",
+                    "src/workflow_monitoring/bundle/collector/workflow-monitoring.schema.json",
                     "--catalog",
                     "monitoring",
                     "--schema",
@@ -342,7 +347,7 @@ class JobsApiCollectorTests(unittest.TestCase):
                     "--config-path",
                     "workflow-monitoring.yml",
                     "--schema-path",
-                    "src/workflow-monitoring.schema.json",
+                    "src/workflow_monitoring/bundle/collector/workflow-monitoring.schema.json",
                     "--catalog",
                     "monitoring",
                     "--schema",

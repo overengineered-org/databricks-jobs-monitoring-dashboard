@@ -16,7 +16,7 @@ try:
         validated_workspace_id,
         workflow_sla_config_rows,
     )
-except ImportError:  # The spark_python_task runs this file directly from src/.
+except ImportError:  # The spark_python_task runs this file directly from collector/.
     from workflow_monitoring_config import (
         WorkflowMonitoringConfiguration,
         load_workflow_monitoring_configuration,
