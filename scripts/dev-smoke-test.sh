@@ -37,6 +37,11 @@ curl -fsSL "$raw_repository/$ref/install.sh" |
 
 step "Deploy to dev with profile $profile (tick Jobs, choose a warehouse, confirm)"
 "$cli" deploy --profile "$profile"
+# Deploy exits 0 when the picker was cancelled, so check that a Job was really added.
+grep -q "^[[:space:]]*- job_id:" workflow-monitoring.yml || {
+  echo "error: no Job was ticked, so nothing was deployed. Run this script again and press space to tick a Job." >&2
+  exit 1
+}
 
 step "Open the dashboard"
 "$cli" open --profile "$profile"

@@ -586,6 +586,8 @@ def validate_project(project_directory: Path) -> int:
 
 # Interactive prompts
 
+NO_JOB_TICKED_HINT = "Press space to tick at least one Job, then Enter. Press Ctrl+C to cancel."
+
 
 def _ask_one(message: str, choices: Sequence[tuple[str, str]]) -> str | None:
     import questionary
@@ -606,8 +608,11 @@ def _ask_jobs(jobs: Sequence[WorkspaceJob], monitored_job_ids: set[int]) -> list
         )
         for job in jobs
     ]
+    # Enter with nothing ticked is a common slip, so ask again. Ctrl+C still cancels.
     selected = questionary.checkbox(
-        "Tick the Jobs to monitor (space to tick, enter to confirm):", choices=choices
+        "Tick the Jobs to monitor (space to tick, enter to confirm):",
+        choices=choices,
+        validate=lambda ticked: bool(ticked) or NO_JOB_TICKED_HINT,
     ).ask()
     return list(selected or [])
 

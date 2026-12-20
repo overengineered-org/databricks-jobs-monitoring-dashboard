@@ -275,6 +275,29 @@ class SelectJobsTests(FakeDatabricksTestCase):
         self.assertEqual(self.logged_commands(), [])
 
 
+class JobPickerTests(unittest.TestCase):
+    """Drive the real questionary picker with scripted keys."""
+
+    def ask_jobs_with_keys(self, keys: str) -> list[int]:
+        from prompt_toolkit.application import create_app_session
+        from prompt_toolkit.input import create_pipe_input
+        from prompt_toolkit.output import DummyOutput
+
+        with (
+            create_pipe_input() as pipe_input,
+            create_app_session(input=pipe_input, output=DummyOutput()),
+        ):
+            pipe_input.send_text(keys)
+            with contextlib.redirect_stdout(io.StringIO()):
+                return cli._ask_jobs([cli.WorkspaceJob(40, "orders nightly")], set())
+
+    def test_enter_with_no_job_ticked_asks_again(self) -> None:
+        self.assertEqual(self.ask_jobs_with_keys("\r \r"), [40])
+
+    def test_ctrl_c_cancels_with_no_jobs(self) -> None:
+        self.assertEqual(self.ask_jobs_with_keys("\r\x03"), [])
+
+
 class InsertionPointTests(unittest.TestCase):
     entries_yaml = "    - job_id: 7\n"
 
